@@ -38,6 +38,7 @@ for (const [title, t, , list] of P) {
 }
 
 /* ---------- live link ---------- */
+const WEB = location.protocol === 'https:' || location.hash === '#web'; // on a website the board cannot be reached, so it shows the simulated robot
 let R = null, startedAt = 0, events = [], rec = null, peak = 0, warned = new Set();
 const live = () => link.state === 'live' && R;
 const say = (text, red) => { events.push([clock(startedAt ? (Date.now() - startedAt) / 1000 : 0), text, red]); if (events.length > 200) events.shift(); };
@@ -145,7 +146,7 @@ function strip() {
     $('#name p').textContent = link.state === 'live' ? (link.sim ? 'Simulated robot' : 'Live from the ESP32') : { off: 'Not connected', joining: 'Looking for the board', quiet: 'Waiting for readings', lost: 'Trying again' }[link.state];
     $('#big p').textContent = 'Time'; $('#big strong').textContent = clock(startedAt ? (Date.now() - startedAt) / 1000 : 0);
     b1.textContent = rec ? `Stop recording, ${clock((Date.now() - rec.at) / 1000)}` : 'Record'; b1.className = rec ? 'no' : ''; b1.disabled = !live() && !rec;
-    const on = link.state !== 'off'; b2.textContent = on ? 'Disconnect' : 'Connect'; b2.className = on ? '' : 'go';
+    const on = link.state !== 'off'; b2.textContent = WEB ? (on ? 'Stop demo' : 'Start demo') : on ? 'Disconnect' : 'Connect'; b2.className = on ? '' : 'go';
   } else {
     const E = tab === 'elec', list = C.filter(c => (E ? c[4] === 'elec' : true)), close = list.filter(c => c[2] && c[5]).sort((a, b) => b[5] - a[5]);
     log(bad.length ? 'To fix' : 'Closest to a limit', bad.length ? bad.slice(0, 5).map(c => [c[1], 'Fail', true, 0]) : close.slice(0, 4).map(c => [c[1], `${nf(Math.min(100, 100 * c[5]), 0)} %`]));
@@ -205,10 +206,12 @@ $('#pre_rec').onclick = () => { Object.assign(p, REC); update(); }; $('#pre_max'
 $('#addr').value = store.get('rbnx.address') ?? (/^https?:$/.test(location.protocol) && /^(192\.168\.|10\.|localhost|127\.|.*\.local$)/.test(location.hostname) ? location.host : ADDRESS);
 const join = () => { if (link.connect($('#addr').value)) store.set('rbnx.address', $('#addr').value.trim()); else $('#joinmsg').textContent = `That is not an address. The board normally has ${ADDRESS}.`; };
 $('#addr').onkeydown = e => { if (e.key === 'Enter') join(); };
-$('#simb').onclick = () => link.simulate(() => ({ rpm: o.rpmMotor, ampW: p.ampW, ampD: p.ampD, cells: p.cells }));
+const demo = () => link.simulate(() => ({ rpm: o.rpmMotor, ampW: p.ampW, ampD: p.ampD, cells: p.cells }));
+$('#simb').onclick = demo;
+if (WEB) { $('#demo').hidden = $('#far').hidden = false; $('#near').hidden = true; setTimeout(demo); }
 const HEAD = ['Time', 'Board time, ms', 'Battery, V', ...['Weapon', 'Left', 'Right'].flatMap(k => ['V', 'A', '°C', 'rpm', 'mAh'].map(u => `${k}, ${u}`)), 'Weapon stick', 'Left stick', 'Right stick'];
 $('#b1').onclick = () => { if (tab !== 'live') { save('robonexus setup.json', JSON.stringify({ parameters: p, measured: ab }, null, 1), 'application/json'); return; } if (rec) { save(`robonexus ${link.sim ? 'simulated ' : ''}run.csv`, toCsv([HEAD, ...rec.rows]), 'text/csv'); say('Recording saved'); rec = null; } else { rec = { at: Date.now(), rows: [] }; say('Recording started'); } strip(); };
-$('#b2').onclick = () => { if (tab === 'live') { if (link.state === 'off') join(); else link.stop(); } else go('all'); };
+$('#b2').onclick = () => { if (tab === 'live') { if (link.state === 'off') (WEB ? demo : join)(); else link.stop(); } else go('all'); };
 $('#open').onclick = () => $('#file').click(); $('#reset').onclick = () => { p = { ...DEF }; update(); };
 $('#file').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (!j.parameters) throw 0; for (const k in DEF) { const v = j.parameters[k], [, , , , lo, hi] = INFO[k]; if (Array.isArray(lo) ? lo.includes(v) : Number.isFinite(v) && v >= lo && v <= hi) p[k] = v; } ab = {}; for (const a of AB) if (Number.isFinite(j.measured?.[a[0]])) ab[a[0]] = j.measured[a[0]]; rows.forEach((r, i) => { r.querySelector('input').value = ab[AB[i][0]] ?? ''; }); store.set('rbnx.built', ab); update(); } catch { alert('That file is not a saved RoboNexus setup.'); } e.target.value = ''; };
 $('#csv').onclick = () => { const l = [['Group', 'Name', 'Value', 'Unit', 'Design value']], raw = s => s.replace(/,/g, '').replace('\u2212', '-'); for (const [g, t, , a] of P) for (const [k, n, u, d] of a) l.push([`${t === 'elec' ? 'Electrical' : 'Robot'}: ${g}`, n, p[k], u, d]); for (const c of numCells) l.push(['Result', c.n, raw(c.f(o)), c.u, raw(c.f(base))]); for (const c of C) l.push(['Check', c[1], c[2] ? 'Pass' : 'Fail', '', c[2] ? '' : c[3]]); save('robonexus results.csv', toCsv(l), 'text/csv'); };

@@ -2,6 +2,8 @@
 
 One page that shows a combat robot live over Wi-Fi, and works out its weight, speed and electrical load. Made for the RoboNexus V3 robot of team ROBOKFU, King Faisal University.
 
+**[Try it in your browser](https://engalikfu-lgtm.github.io/robonexus-control-panel/)** (demo with made-up readings)
+
 ![Live readings on a line drawing of the robot](docs/live.png)
 
 *Made-up readings, to show a warning.*
@@ -62,5 +64,9 @@ npm run fake-esp32    # a stand-in board on http://localhost:8080
 | `src/main.js` | the page |
 | `firmware/` | the ESP32 program |
 | `docs/` | wiring and message format |
+
+## Made by
+
+**V** ([@engalikfu-lgtm](https://github.com/engalikfu-lgtm)), team ROBOKFU, King Faisal University. Built with help from Claude.
 
 The typeface is Barlow Semi Condensed, under the SIL Open Font License (`fonts/OFL.txt`). The 3D engine is three.js, under the MIT licence.
