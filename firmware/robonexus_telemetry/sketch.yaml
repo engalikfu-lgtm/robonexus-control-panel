@@ -1,0 +1,2 @@
+# For arduino-cli: arduino-cli compile
+default_fqbn: esp32:esp32:esp32:PartitionScheme=custom

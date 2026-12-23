@@ -1,0 +1,13 @@
+{
+  "name": "robonexus-control-panel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Control panel for the RoboNexus V3 combat robot: live readings from an ESP32, design calculator and fight results",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "fake-esp32": "node tools/fake-esp32.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "0.170.0" }
+}
